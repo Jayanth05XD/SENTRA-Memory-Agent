@@ -1,4 +1,4 @@
-\# SENTRA - Testing and Validation
+﻿\# SENTRA - Testing and Validation
 
 
 
@@ -314,7 +314,7 @@ The following screenshots are intended as evidence of the prototype's behavior.
 
 |---|---|
 
-| `hindsight\_memory\_recall.png` | Hindsight memory retention and retrieval demonstration |
+| `hindsight\_memory\_recall.png` | Hindsight Reflect response using previously retained preferences |
 
 | `personalized\_memory\_demo.png` | Context-aware response using previously stored preferences |
 
@@ -334,27 +334,27 @@ Recommended structure:
 
 SENTRA-Memory-Agent/
 
-│
+â”‚
 
-├── screenshots/
+â”œâ”€â”€ screenshots/
 
-│   ├── hindsight\_memory\_recall.png
+â”‚   â”œâ”€â”€ hindsight\_memory\_recall.png
 
-│   ├── personalized\_memory\_demo.png
+â”‚   â”œâ”€â”€ personalized\_memory\_demo.png
 
-│   └── consent\_protection\_test.png
+â”‚   â””â”€â”€ consent\_protection\_test.png
 
-│
+â”‚
 
-├── backend/
+â”œâ”€â”€ backend/
 
-├── README.md
+â”œâ”€â”€ README.md
 
-├── ARCHITECTURE.md
+â”œâ”€â”€ ARCHITECTURE.md
 
-├── API\_DOCUMENTATION.md
+â”œâ”€â”€ API\_DOCUMENTATION.md
 
-└── TESTING.md
+â””â”€â”€ TESTING.md
 
 ```
 
@@ -387,4 +387,5 @@ The testing demonstrates that the SENTRA Memory Agent can retain user-approved i
 
 
 The emergency scenario also demonstrates safety-focused response instructions that prioritize contacting emergency services rather than relying on AI assistance.
+
 
