@@ -20,6 +20,8 @@ SENTRA demonstrates how persistent AI memory can improve personal safety assista
 
 ## System Architecture
 
+![SENTRA System Architecture](docs/images/SENTRA_System_Architecture.jpeg)
+
 SENTRA currently uses a FastAPI backend integrated with Hindsight.
 
 ```mermaid
@@ -38,6 +40,7 @@ flowchart TD
     K --> L["JSON Response"]
     L --> A
 ```
+
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the detailed architecture, processing workflows, API interactions and safety principles.
 
