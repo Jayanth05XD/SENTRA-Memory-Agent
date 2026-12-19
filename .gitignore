@@ -19,3 +19,8 @@ dist/
 # Logs and local data
 *.log
 *.jsonl
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3

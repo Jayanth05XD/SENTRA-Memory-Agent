@@ -1,4 +1,4 @@
-﻿from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -11,6 +11,12 @@ class Settings(BaseSettings):
 
     telegram_bot_token: str = ""
     telegram_chat_ids: str = ""
+    app_key: str = ""
+    live_seconds: int = 3600
+
+    jwt_secret_key: str = ""
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 30
 
     hindsight_api_key: str = ""
     hindsight_base_url: str = "https://api.hindsight.ai"

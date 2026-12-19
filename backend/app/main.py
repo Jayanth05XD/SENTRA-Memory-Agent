@@ -1,6 +1,10 @@
-﻿from fastapi import FastAPI
+from fastapi import FastAPI
+
 from app.core.config import settings
 from app.api.routes.memory import router as memory_router
+from app.api.routes.alerts import router as alerts_router
+from app.api.routes.auth import router as auth_router
+from app.api.routes.contacts import router as contacts_router
 
 app = FastAPI(
     title=settings.app_name,
@@ -12,6 +16,21 @@ app = FastAPI(
 app.include_router(
     memory_router,
     prefix=f"{settings.api_v1_prefix}/memory",
+)
+
+app.include_router(
+    alerts_router,
+    prefix=f"{settings.api_v1_prefix}/alerts",
+)
+
+app.include_router(
+    auth_router,
+    prefix=f"{settings.api_v1_prefix}/auth",
+)
+
+app.include_router(
+    contacts_router,
+    prefix=f"{settings.api_v1_prefix}/contacts",
 )
 
 
