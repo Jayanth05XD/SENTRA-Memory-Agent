@@ -21,7 +21,8 @@ export default function App() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <StatusBar barStyle="dark-content" />
+
 
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Header */}
