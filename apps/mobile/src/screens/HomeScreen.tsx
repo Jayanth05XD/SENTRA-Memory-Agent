@@ -1,4 +1,10 @@
-﻿import React from "react";
+import React, { useRef, useState } from "react";
+import * as Location from "expo-location";
+import {
+  createSOSAlert,
+  updateSOSLocation,
+  stopSOSAlert,
+} from "../services/alerts";
 import {
   Alert,
   SafeAreaView,
@@ -10,12 +16,145 @@ import {
   View,
 } from "react-native";
 
+import ContactsScreen from "./ContactsScreen";
+import LocationScreen from "./LocationScreen";
+
 export default function HomeScreen({ user, onLogout }: { user: { name: string; email: string }; onLogout: () => void }) {
+  const [showContacts, setShowContacts] = useState(false);
+  const [showLocation, setShowLocation] = useState(false);
+  const [sosLoading, setSosLoading] = useState(false);
+  const [activeAlertId, setActiveAlertId] = useState<string | null>(null);
+  const locationSubscription = useRef<Location.LocationSubscription | null>(null);
+
+  if (showLocation) {
+    return <LocationScreen onBack={() => setShowLocation(false)} />;
+  }
+  if (showContacts) {
+    return <ContactsScreen onBack={() => setShowContacts(false)} />;
+  }
   const handleSOS = () => {
+    if (sosLoading || activeAlertId) return;
+
     Alert.alert(
       "Emergency SOS",
-      "The mobile SOS button is currently under development. Backend integration is the next step.",
-      [{ text: "OK" }]
+      "Send an emergency alert to your registered Telegram emergency contacts?",
+      [
+        { text: "CANCEL", style: "cancel" },
+        {
+          text: "SEND SOS",
+          style: "destructive",
+          onPress: async () => {
+            setSosLoading(true);
+
+            try {
+              let location: { lat: number; lon: number } | null = null;
+
+              const permission =
+                await Location.requestForegroundPermissionsAsync();
+
+              if (permission.granted &&
+                  await Location.hasServicesEnabledAsync()) {
+                const position = await Location.getCurrentPositionAsync({
+                  accuracy: Location.Accuracy.High,
+                });
+
+                location = {
+                  lat: position.coords.latitude,
+                  lon: position.coords.longitude,
+                };
+              }
+
+              const id =
+                `sos-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+
+              const result = await createSOSAlert(id, user.name, location);
+
+              setActiveAlertId(id);
+
+              if (permission.granted) {
+                try {
+                  locationSubscription.current =
+                    await Location.watchPositionAsync(
+                      {
+                        accuracy: Location.Accuracy.High,
+                        timeInterval: 5000,
+                        distanceInterval: 5,
+                      },
+                      async (position) => {
+                        try {
+                          await updateSOSLocation(id, {
+                            lat: position.coords.latitude,
+                            lon: position.coords.longitude,
+                          });
+                        } catch {
+                          console.warn("SENTRA location update failed.");
+                        }
+                      }
+                    );
+                } catch {
+                  console.warn("SENTRA live GPS tracking could not start.");
+                }
+              }
+
+              Alert.alert(
+                result.dry_run ? "SOS Recorded - Test Mode" : "SOS Alert Sent",
+                result.dry_run
+                  ? "The backend recorded your alert. Telegram delivery is disabled. Live GPS tracking is active while the app remains open."
+                  : `${result.delivered} of ${result.contacts} Telegram contacts received the alert. Live GPS tracking is active while the app remains open.`
+              );
+            } catch (error: any) {
+              Alert.alert(
+                "SOS Error",
+                error?.response?.data?.detail ||
+                  "Unable to send the alert. Call 112 if you need immediate assistance."
+              );
+            } finally {
+              setSosLoading(false);
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const handleStopSOS = () => {
+    if (!activeAlertId || sosLoading) return;
+
+    Alert.alert(
+      "Stop Emergency SOS?",
+      "This will stop the active alert and live location updates.",
+      [
+        { text: "KEEP ACTIVE", style: "cancel" },
+        {
+          text: "STOP SOS",
+          style: "destructive",
+          onPress: async () => {
+            setSosLoading(true);
+
+            try {
+              await stopSOSAlert(activeAlertId);
+
+              locationSubscription.current?.remove();
+              locationSubscription.current = null;
+
+              setActiveAlertId(null);
+
+              Alert.alert(
+                "SOS Stopped",
+                "Your emergency alert has been stopped."
+              );
+            } catch (error: any) {
+              Alert.alert(
+                "Unable to Stop SOS",
+                error?.response?.data?.detail ||
+                  "The alert could not be stopped. Please try again."
+              );
+            } finally {
+              setSosLoading(false);
+            }
+          },
+        },
+      ]
     );
   };
 
@@ -54,20 +193,29 @@ export default function HomeScreen({ user, onLogout }: { user: { name: string; e
         <View style={styles.sosSection}>
           <Text style={styles.sectionTitle}>Emergency Assistance</Text>
           <Text style={styles.sectionDescription}>
-            Press the button if you need immediate help.
+            Press the button to alert your registered emergency contacts.
           </Text>
 
           <TouchableOpacity
             style={styles.sosButton}
-            onPress={handleSOS}
+            onPress={activeAlertId ? handleStopSOS : handleSOS}
             activeOpacity={0.85}
+            disabled={sosLoading}
           >
-            <Text style={styles.sosIcon}>SOS</Text>
-            <Text style={styles.sosLabel}>TAP FOR HELP</Text>
+            <Text style={styles.sosIcon}>
+              {activeAlertId ? "STOP" : "SOS"}
+            </Text>
+            <Text style={styles.sosLabel}>
+              {sosLoading
+                ? "PLEASE WAIT..."
+                : activeAlertId
+                  ? "STOP SOS"
+                  : "TAP FOR HELP"}
+            </Text>
           </TouchableOpacity>
 
           <Text style={styles.sosNote}>
-            Emergency assistance will be activated after setup.
+            {activeAlertId ? "Emergency alert active. GPS tracking is running while the app remains open." : "Confirmation is required before an SOS alert is sent."}
           </Text>
         </View>
 
@@ -77,9 +225,9 @@ export default function HomeScreen({ user, onLogout }: { user: { name: string; e
         <View style={styles.actionGrid}>
           <TouchableOpacity
             style={styles.actionCard}
-            onPress={() => Alert.alert("Emergency Contacts", "Contact management is coming soon.")}
+            onPress={() => setShowContacts(true)}
           >
-            <Text style={styles.actionIcon}>ðŸ‘¥</Text>
+            <Text style={styles.actionIcon}>USERS</Text>
             <Text style={styles.actionTitle}>Contacts</Text>
             <Text style={styles.actionSubtitle}>
               Trusted people
@@ -88,9 +236,9 @@ export default function HomeScreen({ user, onLogout }: { user: { name: string; e
 
           <TouchableOpacity
             style={styles.actionCard}
-            onPress={() => Alert.alert("Live Location", "GPS tracking integration is coming soon.")}
+            onPress={() => setShowLocation(true)}
           >
-            <Text style={styles.actionIcon}>ðŸ“</Text>
+            <Text style={styles.actionIcon}>GPS</Text>
             <Text style={styles.actionTitle}>Location</Text>
             <Text style={styles.actionSubtitle}>
               Location sharing
@@ -101,7 +249,7 @@ export default function HomeScreen({ user, onLogout }: { user: { name: string; e
             style={styles.actionCard}
             onPress={() => Alert.alert("AI Assistant", "Hindsight integration is coming soon.")}
           >
-            <Text style={styles.actionIcon}>ðŸ¤–</Text>
+            <Text style={styles.actionIcon}>AI</Text>
             <Text style={styles.actionTitle}>AI Assistant</Text>
             <Text style={styles.actionSubtitle}>
               Safety guidance
@@ -112,7 +260,7 @@ export default function HomeScreen({ user, onLogout }: { user: { name: string; e
             style={styles.actionCard}
             onPress={() => Alert.alert("Alert History", "Your alert history will appear here.")}
           >
-            <Text style={styles.actionIcon}>ðŸ“‹</Text>
+            <Text style={styles.actionIcon}>LOG</Text>
             <Text style={styles.actionTitle}>History</Text>
             <Text style={styles.actionSubtitle}>
               Previous alerts
@@ -132,10 +280,7 @@ export default function HomeScreen({ user, onLogout }: { user: { name: string; e
         </View>
 
         {/* Footer */}
-        <Text style={styles.footer}>
-          SENTRA â€¢ Smart Emergency Navigation, Tracking
-          {"\n"}and Response Assistant
-        </Text>
+        <Text style={styles.footer}>SENTRA | Smart Emergency Navigation, Tracking{"\n"}and Response Assistant</Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -284,8 +429,11 @@ const styles = StyleSheet.create({
   },
 
   actionIcon: {
-    fontSize: 25,
-    marginBottom: 10,
+    fontSize: 17,
+    fontWeight: "900",
+    color: "#0E5145",
+    marginBottom: 12,
+    letterSpacing: 1,
   },
 
   actionTitle: {
