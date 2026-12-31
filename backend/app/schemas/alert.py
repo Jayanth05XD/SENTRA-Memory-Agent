@@ -25,3 +25,7 @@ class AlertResponse(BaseModel):
 class StopResponse(BaseModel):
     told: int
     delivered: int
+
+class ActiveAlertResponse(BaseModel):
+    active: bool
+    id: str | None = None

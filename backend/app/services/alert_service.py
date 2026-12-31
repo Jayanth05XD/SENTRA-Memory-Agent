@@ -321,3 +321,18 @@ def record_cancelled(db: Session, trigger: str) -> None:
     )
 
     db.commit()
+
+
+
+def get_active_alert(db: Session, user_id: int) -> Alert | None:
+    """Return the latest active SOS belonging to this user."""
+    return db.scalar(
+        select(Alert)
+        .where(
+            Alert.user_id == user_id,
+            Alert.trigger == "sos",
+            Alert.status == "active",
+        )
+        .order_by(Alert.created_at.desc())
+        .limit(1)
+    )

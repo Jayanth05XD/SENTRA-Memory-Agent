@@ -6,12 +6,26 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import get_current_user
 from app.core.database import get_db
 from app.models.user import User
-from app.schemas.alert import AlertCreate, AlertResponse, Location, StopResponse
+from app.schemas.alert import AlertCreate, AlertResponse, ActiveAlertResponse, Location, StopResponse
 from app.services import alert_service
 from app.services.telegram_service import TelegramNotifier, get_notifier
 
 router = APIRouter(tags=["alerts"])
 AlertId = Path(min_length=8, max_length=64)
+
+
+
+@router.get("/active", response_model=ActiveAlertResponse)
+def get_active_alert(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    alert = alert_service.get_active_alert(db, current_user.id)
+
+    if alert is None:
+        return ActiveAlertResponse(active=False, id=None)
+
+    return ActiveAlertResponse(active=True, id=alert.id)
 
 
 @router.post("", response_model=AlertResponse)
